@@ -15,6 +15,14 @@
 
 
 
+    <!-- mikasalinux iOS-style toolbar title. -->
+    <style name="Mikasa.Toolbar.Title" parent="TextAppearance.Widget.BaseToolbar.Title">
+        <item name="android:textSize">17sp</item>
+        <item name="android:textColor">?attr/colorOnSurface</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+
     <!--
      BaseDialog Title Panel materialAlertDialogTitlePanelStyle.
      https://github.com/material-components/material-components-android/blob/1.4.0/lib/java/com/google/android/material/dialog/res/layout/mtrl_alert_dialog_title.xml#L29

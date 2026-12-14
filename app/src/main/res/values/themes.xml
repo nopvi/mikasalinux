@@ -5,14 +5,46 @@
     -->
 
     <!-- TermuxApp Light DarkActionBar theme. -->
-    <style name="Theme.TermuxApp.Light.DarkActionBar" parent="Theme.BaseActivity.Light.DarkActionBar"/>
+    <style name="Theme.TermuxApp.Light.DarkActionBar" parent="Theme.BaseActivity.Light.DarkActionBar">
+        <item name="colorPrimary">@color/mikasa_accent</item>
+        <item name="colorPrimaryVariant">@color/mikasa_accent_dark</item>
+        <item name="colorSecondary">@color/mikasa_accent</item>
+        <item name="colorAccent">@color/mikasa_accent</item>
+        <item name="preferenceTheme">@style/Mikasa.PreferenceThemeOverlay</item>
+        <item name="materialButtonStyle">@style/Mikasa.Widget.MaterialButton</item>
+        <item name="android:fontFamily">sans-serif</item>
+    </style>
     <!-- TermuxApp Light NoActionBar theme. -->
-    <style name="Theme.TermuxApp.Light.NoActionBar" parent="Theme.BaseActivity.Light.NoActionBar"/>
+    <style name="Theme.TermuxApp.Light.NoActionBar" parent="Theme.BaseActivity.Light.NoActionBar">
+        <item name="colorPrimary">@color/mikasa_accent</item>
+        <item name="colorPrimaryVariant">@color/mikasa_accent_dark</item>
+        <item name="colorSecondary">@color/mikasa_accent</item>
+        <item name="colorAccent">@color/mikasa_accent</item>
+        <item name="preferenceTheme">@style/Mikasa.PreferenceThemeOverlay</item>
+        <item name="materialButtonStyle">@style/Mikasa.Widget.MaterialButton</item>
+        <item name="android:fontFamily">sans-serif</item>
+    </style>
 
     <!-- TermuxApp DayNight DarkActionBar theme. -->
-    <style name="Theme.TermuxApp.DayNight.DarkActionBar" parent="Theme.BaseActivity.DayNight.DarkActionBar"/>
+    <style name="Theme.TermuxApp.DayNight.DarkActionBar" parent="Theme.BaseActivity.DayNight.DarkActionBar">
+        <item name="colorPrimary">@color/mikasa_accent</item>
+        <item name="colorPrimaryVariant">@color/mikasa_accent_dark</item>
+        <item name="colorSecondary">@color/mikasa_accent</item>
+        <item name="colorAccent">@color/mikasa_accent</item>
+        <item name="preferenceTheme">@style/Mikasa.PreferenceThemeOverlay</item>
+        <item name="materialButtonStyle">@style/Mikasa.Widget.MaterialButton</item>
+        <item name="android:fontFamily">sans-serif</item>
+    </style>
     <!-- TermuxApp DayNight NoActionBar theme. -->
-    <style name="Theme.TermuxApp.DayNight.NoActionBar" parent="Theme.BaseActivity.DayNight.NoActionBar"/>
+    <style name="Theme.TermuxApp.DayNight.NoActionBar" parent="Theme.BaseActivity.DayNight.NoActionBar">
+        <item name="colorPrimary">@color/mikasa_accent</item>
+        <item name="colorPrimaryVariant">@color/mikasa_accent_dark</item>
+        <item name="colorSecondary">@color/mikasa_accent</item>
+        <item name="colorAccent">@color/mikasa_accent</item>
+        <item name="preferenceTheme">@style/Mikasa.PreferenceThemeOverlay</item>
+        <item name="materialButtonStyle">@style/Mikasa.Widget.MaterialButton</item>
+        <item name="android:fontFamily">sans-serif</item>
+    </style>
 
 
     <!-- TermuxActivity DayNight NoActionBar theme. -->
@@ -46,4 +78,26 @@
         <item name="extraKeysButtonActiveBackgroundColor">@color/mikasa_extra_key_active_bg</item>
     </style>
 
+
+    <!-- mikasalinux iOS-style components -->
+    <style name="Mikasa.Widget.MaterialButton" parent="Widget.MaterialComponents.Button">
+        <item name="cornerRadius">12dp</item>
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+    </style>
+
+    <style name="Mikasa.PreferenceThemeOverlay" parent="PreferenceThemeOverlay.v14.Material">
+        <item name="preferenceCategoryStyle">@style/Mikasa.PreferenceCategory</item>
+    </style>
+
+    <style name="Mikasa.PreferenceCategory" parent="Preference.PreferenceCategory.Material">
+        <item name="android:minHeight">40dp</item>
+    </style>
+
+    <style name="Preference.PreferenceCategory.Material.TextAppearance" parent="android:TextAppearance.Material.Body2">
+        <item name="android:textSize">13sp</item>
+        <item name="android:textColor">@color/mikasa_text_secondary</item>
+        <item name="android:textAllCaps">true</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+    </style>
 </resources>

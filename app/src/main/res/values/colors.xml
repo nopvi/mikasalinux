@@ -1,5 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <color name="mikasa_accent">#0A84FF</color>
+    <color name="mikasa_accent_dark">#0060DF</color>
     <color name="mikasa_extra_key_bg">#2C2C2E</color>
     <color name="mikasa_extra_key_active_bg">#0A84FF</color>
+    <color name="mikasa_button_secondary">#2C2C2E</color>
+    <color name="mikasa_text_secondary">#6E6E73</color>
+    <color name="mikasa_settings_bg">#F2F2F7</color>
 </resources>
