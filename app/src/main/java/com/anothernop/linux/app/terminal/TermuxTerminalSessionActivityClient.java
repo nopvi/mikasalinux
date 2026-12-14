@@ -296,6 +296,25 @@ public class TermuxTerminalSessionActivityClient extends TermuxTerminalSessionCl
         if (mActivity.getTerminalView().attachSession(session)) {
             // notify about switched session if not already displaying the session
             notifyOfSessionChange();
+
+            // mikasalinux: after switching sessions the view could otherwise stay
+            // scrolled into transcript history (per-session cached top row and/or
+            // disabled auto-scroll), leaving the live prompt and typed echo below
+            // the viewport until Enter forced a redraw. Snap back to the live
+            // bottom, re-enable auto-scroll and force a redraw. updateSize() also
+            // covers attachSession() having run before the view was measured.
+            mActivity.getTerminalView().updateSize();
+            if (mActivity.getTerminalView().mEmulator != null) {
+                if (mActivity.getTerminalView().mEmulator.isAutoScrollDisabled()) {
+                    mActivity.getTerminalView().mEmulator.toggleAutoScrollDisabled();
+                }
+                mActivity.getTerminalView().setTopRow(0);
+                mActivity.getTerminalView().onScreenUpdated();
+            }
+
+            // If the session was switched from the sidebar while a Chroot/Store/Theme
+            // panel was open, reveal the terminal instead of leaving the panel covering it.
+            mActivity.hideMikasaPanel();
         }
 
         // We call the following even when the session is already being displayed since config may

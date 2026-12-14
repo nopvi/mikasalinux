@@ -359,8 +359,11 @@ public final class TerminalView extends View {
                 }
                 super.commitText(text, newCursorPosition);
 
-                if (mEmulator == null) return true;
-
+                // Do not drop committed text when the view emulator has not been
+                // (re)created yet after a session switch: inputCodePoint() guards
+                // a null session and the session pty buffers/echoes the text, which
+                // then renders once the emulator is attached (same as the
+                // finishComposingText() path below).
                 Editable content = getEditable();
                 sendTextToTerminal(content);
                 content.clear();

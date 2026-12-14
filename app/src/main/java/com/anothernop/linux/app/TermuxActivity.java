@@ -765,6 +765,11 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
         }
     }
 
+    /** Hide any open Chroot/Store/Theme panel and return to the Terminal tab. */
+    public void hideMikasaPanel() {
+        if (mMikasaUi != null) mMikasaUi.handleBackPressed();
+    }
+
     public void finishActivityIfNotFinishing() {
         // prevent duplicate calls to finish() if called from multiple places
         if (!TermuxActivity.this.isFinishing()) {
