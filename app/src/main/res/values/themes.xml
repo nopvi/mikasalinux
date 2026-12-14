@@ -88,15 +88,16 @@
 
     <style name="Mikasa.PreferenceThemeOverlay" parent="PreferenceThemeOverlay.v14.Material">
         <item name="preferenceCategoryStyle">@style/Mikasa.PreferenceCategory</item>
+        <item name="preferenceCategoryTitleTextAppearance">@style/Mikasa.PreferenceCategoryTitle</item>
+        <item name="preferenceCategoryTitleTextColor">@color/mikasa_text_secondary</item>
     </style>
 
-    <style name="Mikasa.PreferenceCategory" parent="Preference.PreferenceCategory.Material">
+    <style name="Mikasa.PreferenceCategory" parent="Preference.Category.Material">
         <item name="android:minHeight">40dp</item>
     </style>
 
-    <style name="Preference.PreferenceCategory.Material.TextAppearance" parent="android:TextAppearance.Material.Body2">
+    <style name="Mikasa.PreferenceCategoryTitle" parent="android:TextAppearance.Material.Body2">
         <item name="android:textSize">13sp</item>
-        <item name="android:textColor">@color/mikasa_text_secondary</item>
         <item name="android:textAllCaps">true</item>
         <item name="android:fontFamily">sans-serif-medium</item>
     </style>
