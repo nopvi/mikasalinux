@@ -61,3 +61,5 @@ Thumbs.db
 /.npm/
 /.opencode/
 /.rustup/
+/.android/
+/.m2/

@@ -8,6 +8,9 @@ import android.net.Uri;
 import android.os.Binder;
 import android.os.Build;
 import android.os.IBinder;
+import android.content.pm.ServiceInfo;
+
+import androidx.core.app.ServiceCompat;
 
 import com.anothernop.linux.R;
 import com.termux.shared.data.DataUtils;
@@ -260,7 +263,9 @@ public class RunCommandService extends Service {
     private void runStartForeground() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             setupNotificationChannel();
-            startForeground(TermuxConstants.TERMUX_RUN_COMMAND_NOTIFICATION_ID, buildNotification());
+            Notification notification = buildNotification();
+            if (notification != null)
+                ServiceCompat.startForeground(this, TermuxConstants.TERMUX_RUN_COMMAND_NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE);
         }
     }
 
