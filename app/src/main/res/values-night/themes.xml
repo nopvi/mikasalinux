@@ -32,9 +32,9 @@
 
         <!-- Extra keys colors. -->
         <item name="extraKeysButtonTextColor">@color/white</item>
-        <item name="extraKeysButtonActiveTextColor">#FFFFFF</item>
-        <item name="extraKeysButtonBackgroundColor">#2C2C2E</item>
-        <item name="extraKeysButtonActiveBackgroundColor">#0A84FF</item>
+        <item name="extraKeysButtonActiveTextColor">@color/white</item>
+        <item name="extraKeysButtonBackgroundColor">@color/mikasa_extra_key_bg</item>
+        <item name="extraKeysButtonActiveBackgroundColor">@color/mikasa_extra_key_active_bg</item>
     </style>
 
 </resources>
