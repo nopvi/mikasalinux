@@ -10,6 +10,7 @@ import java.io.FileWriter;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.concurrent.TimeUnit;
 
 /**
  * Native chroot backend for mikasalinux.
@@ -185,22 +186,46 @@ public class ChrootManager {
     }
 
     public static int runSu(String command) {
-        return runCommand(suBin(), command);
+        return runSu(command, 120);
+    }
+
+    public static int runSu(String command, long timeoutSeconds) {
+        return runCommand(suBin(), command, timeoutSeconds);
     }
 
     public static int runCommand(String bin, String command) {
+        return runCommand(bin, command, 120);
+    }
+
+    public static int runCommand(String bin, String command, long timeoutSeconds) {
+        Process p;
         try {
-            Process p = new ProcessBuilder(bin, "-c", command)
+            p = new ProcessBuilder(bin, "-c", command)
                 .redirectErrorStream(true).start();
-            // Drain output so the child cannot block on a full pipe.
+        } catch (Exception e) {
+            return -1;
+        }
+        // Drain output on a side thread so the child cannot block on a full pipe,
+        // while waitFor(timeout) below still bounds a hung su/mount/tar.
+        Thread drainer = new Thread(() -> {
             try (BufferedReader r = new BufferedReader(
                 new java.io.InputStreamReader(p.getInputStream()))) {
                 while (r.readLine() != null) {
                     // discard
                 }
+            } catch (Exception ignored) {
+            }
+        });
+        drainer.start();
+        try {
+            if (!p.waitFor(timeoutSeconds, TimeUnit.SECONDS)) {
+                p.destroyForcibly();
+                return -2;
             }
             return p.waitFor();
-        } catch (Exception e) {
+        } catch (InterruptedException e) {
+            p.destroyForcibly();
+            Thread.currentThread().interrupt();
             return -1;
         }
     }
@@ -303,13 +328,46 @@ public class ChrootManager {
         return String.format("%.2f GB", mb / 1024.0);
     }
 
+    /**
+     * Approximate size of a container. Never follows symlinks (rootfs symlink
+     * loops would otherwise recurse forever -> StackOverflow) and skips the
+     * root-level dev/proc/sys/sdcard entries, which are bind mounts when the
+     * container is mounted and would otherwise pull in the whole /sdcard,
+     * /proc and /sys. Depth-capped as a final safeguard. Call off the UI thread.
+     */
+    private static boolean isSymlink(File f) {
+        try {
+            android.system.StructStat stat = android.system.Os.lstat(f.getAbsolutePath());
+            // S_IFMT == 0170000, S_IFLNK == 0120000
+            return (stat.st_mode & 0170000) == 0120000;
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
     public static long dirSize(File dir) {
+        return dirSize(dir, 0, true);
+    }
+
+    private static long dirSize(File dir, int depth, boolean rootLevel) {
+        if (dir == null || depth > 16) return 0;
         long total = 0;
         File[] files = dir.listFiles();
         if (files != null) {
             for (File f : files) {
-                if (f.isDirectory()) total += dirSize(f);
-                else total += f.length();
+                try {
+                    if (isSymlink(f)) continue;
+                    if (rootLevel) {
+                        String name = f.getName();
+                        if (name.equals("dev") || name.equals("proc")
+                            || name.equals("sys") || name.equals("sdcard")) {
+                            continue;
+                        }
+                    }
+                    if (f.isDirectory()) total += dirSize(f, depth + 1, false);
+                    else total += f.length();
+                } catch (Exception ignored) {
+                }
             }
         }
         return total;

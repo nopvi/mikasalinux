@@ -39,7 +39,10 @@ import com.termux.view.TerminalView;
 import androidx.drawerlayout.widget.DrawerLayout;
 
 import java.io.File;
+import java.util.Collections;
 import java.util.List;
+import java.util.Map;
+import java.util.WeakHashMap;
 
 /** iOS-style sidebar navigation plus Chroot / Store / Theme panels. */
 public class MikasaUi {
@@ -176,18 +179,31 @@ public class MikasaUi {
         Toast.makeText(mActivity, msg, Toast.LENGTH_LONG).show();
     }
 
+    private static final Map<View, SpringAnimation> SPRING_X =
+        Collections.synchronizedMap(new WeakHashMap<>());
+    private static final Map<View, SpringAnimation> SPRING_Y =
+        Collections.synchronizedMap(new WeakHashMap<>());
+
     public static void spring(View v) {
         if (v == null) return;
         v.setScaleX(0.92f);
         v.setScaleY(0.92f);
-        SpringAnimation sx = new SpringAnimation(v, SpringAnimation.SCALE_X, 1f);
-        sx.getSpring().setDampingRatio(0.82f);
-        sx.getSpring().setStiffness(SpringForce.STIFFNESS_LOW);
-        sx.start();
-        SpringAnimation sy = new SpringAnimation(v, SpringAnimation.SCALE_Y, 1f);
-        sy.getSpring().setDampingRatio(0.82f);
-        sy.getSpring().setStiffness(SpringForce.STIFFNESS_LOW);
-        sy.start();
+        SpringAnimation sx = SPRING_X.get(v);
+        if (sx == null) {
+            sx = new SpringAnimation(v, SpringAnimation.SCALE_X, 1f);
+            sx.getSpring().setDampingRatio(0.82f);
+            sx.getSpring().setStiffness(SpringForce.STIFFNESS_LOW);
+            SPRING_X.put(v, sx);
+        }
+        sx.animateToFinalPosition(1f);
+        SpringAnimation sy = SPRING_Y.get(v);
+        if (sy == null) {
+            sy = new SpringAnimation(v, SpringAnimation.SCALE_Y, 1f);
+            sy.getSpring().setDampingRatio(0.82f);
+            sy.getSpring().setStiffness(SpringForce.STIFFNESS_LOW);
+            SPRING_Y.put(v, sy);
+        }
+        sy.animateToFinalPosition(1f);
     }
 
     private void springIn(View v) {
@@ -390,8 +406,17 @@ public class MikasaUi {
             + (c.isDefault ? "  ·  Default boot" : "");
         card.addView(text(status, 12, c.mounted ? 0xFF30D158 : 0xFFAEAEB2));
         card.addView(text(c.path(), 11, 0xFF8E8E93));
-        long size = ChrootManager.dirSize(c.dir);
-        card.addView(text(ChrootManager.formatSize(size), 11, 0xFF8E8E93));
+        TextView sizeView = text("…", 11, 0xFF8E8E93);
+        card.addView(sizeView);
+        new Thread(() -> {
+            long size = ChrootManager.dirSize(c.dir);
+            long sizeValue = size;
+            mActivity.runOnUiThread(() -> {
+                if (sizeView.isAttachedToWindow()) {
+                    sizeView.setText(ChrootManager.formatSize(sizeValue));
+                }
+            });
+        }).start();
 
         LinearLayout row = rowButtons();
         addRowButton(row, accentButton("Mount & Enter"), () -> mHost.enterChroot(c));
@@ -416,7 +441,7 @@ public class MikasaUi {
                 mActivity.runOnUiThread(() -> toast(c.name + " is not mounted"));
                 return;
             }
-            int rc = ChrootManager.runSu(ChrootManager.safeUnmountCommand(c.dir));
+            int rc = ChrootManager.runSu(ChrootManager.safeUnmountCommand(c.dir), 60);
             mActivity.runOnUiThread(() -> {
                 toast(rc == 0 ? "Unmounted " + c.name : "umount exited " + rc);
                 showChroot();
@@ -431,7 +456,7 @@ public class MikasaUi {
             File dir = new File(base, "backups");
             dir.mkdirs();
             File out = new File(dir, c.name + ".tar.gz");
-            int rc = ChrootManager.runSu(ChrootManager.backupCommand(c, out));
+            int rc = ChrootManager.runSu(ChrootManager.backupCommand(c, out), 600);
             mActivity.runOnUiThread(() ->
                 toast(rc == 0 ? "Backup saved: " + out.getAbsolutePath()
                     : "Backup failed (exit " + rc + ")"));
@@ -445,7 +470,7 @@ public class MikasaUi {
             .setNegativeButton("Cancel", null)
             .setPositiveButton("Delete", (d, w) -> {
                 new Thread(() -> {
-                    int rc = ChrootManager.runSu(ChrootManager.deleteCommand(c));
+                    int rc = ChrootManager.runSu(ChrootManager.deleteCommand(c), 600);
                     if (c.name.equals(ChrootManager.getDefaultName(mActivity))) {
                         ChrootManager.setDefault(mActivity, null);
                     }

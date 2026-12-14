@@ -412,7 +412,13 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
         if (container == null) return;
         Toast.makeText(this, "Mounting " + container.name + "…", Toast.LENGTH_SHORT).show();
         new Thread(() -> {
-            int rc = ChrootManager.runSu(ChrootManager.mountCommand(container.dir));
+            int probe = ChrootManager.runSu("true", 15);
+            if (probe != 0) {
+                runOnUiThread(() -> Toast.makeText(TermuxActivity.this,
+                    "Root/su tidak tersedia di perangkat ini", Toast.LENGTH_LONG).show());
+                return;
+            }
+            int rc = ChrootManager.runSu(ChrootManager.mountCommand(container.dir), 120);
             runOnUiThread(() -> {
                 if (rc != 0 && !container.dir.exists()) {
                     Toast.makeText(this, "Mount failed (exit " + rc + "), root/su required",

@@ -593,6 +593,7 @@ public final class TermuxService extends Service implements AppShell.AppShellCli
     @Nullable
     public TermuxSession createChrootSession(ChrootManager.Container container) {
         if (container == null) return null;
+        if (!ChrootManager.hasShell(container.dir)) return null;
         ChrootManager.writeResolvAndHosts(container.dir);
         File cwd = new File(container.dir, "root");
         if (!cwd.isDirectory()) cwd = container.dir;

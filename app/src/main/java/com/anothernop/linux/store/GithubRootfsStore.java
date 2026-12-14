@@ -125,6 +125,7 @@ public class GithubRootfsStore {
                     long total = body.contentLength();
                     if (total <= 0) total = asset.size;
                     long done = 0;
+                    int lastPct = -1;
                     try (InputStream in = body.byteStream();
                          FileOutputStream out = new FileOutputStream(dest)) {
                         byte[] buf = new byte[8192];
@@ -133,9 +134,12 @@ public class GithubRootfsStore {
                             out.write(buf, 0, n);
                             done += n;
                             final int pct = total > 0 ? (int) (done * 100 / total) : 0;
-                            final long d = done;
-                            final long t = total;
-                            MAIN.post(() -> callback.onProgress(pct, d, t));
+                            if (pct != lastPct) {
+                                lastPct = pct;
+                                final long d = done;
+                                final long t = total;
+                                MAIN.post(() -> callback.onProgress(pct, d, t));
+                            }
                         }
                     }
                 }
@@ -156,7 +160,7 @@ public class GithubRootfsStore {
             try {
                 String name = ChrootManager.sanitizeName(containerName);
                 File dest = new File(ChrootManager.containersRoot(ctx), name);
-                int rc = ChrootManager.runSu(ChrootManager.extractCommand(archive, dest));
+                int rc = ChrootManager.runSu(ChrootManager.extractCommand(archive, dest), 900);
                 if (rc != 0) {
                     error = "tar exited " + rc + " (root/su required)";
                 } else {
