@@ -3,6 +3,7 @@ package com.anothernop.linux.ui;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.SharedPreferences;
+import android.content.res.Configuration;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Color;
@@ -31,12 +32,16 @@ import androidx.dynamicanimation.animation.SpringForce;
 import com.anothernop.linux.R;
 import com.anothernop.linux.chroot.ChrootManager;
 import com.anothernop.linux.store.GithubRootfsStore;
+import com.termux.shared.theme.NightMode;
+import com.termux.shared.theme.ThemeUtils;
 import com.termux.view.TerminalView;
+
+import androidx.drawerlayout.widget.DrawerLayout;
 
 import java.io.File;
 import java.util.List;
 
-/** iOS-style floating pill navigation plus Chroot / Store / Theme panels. */
+/** iOS-style sidebar navigation plus Chroot / Store / Theme panels. */
 public class MikasaUi {
 
     public interface Host {
@@ -61,10 +66,20 @@ public class MikasaUi {
     private final ImageView mWallpaper;
     private final View mDim;
     private final TerminalView mTerminalView;
-    private final TextView mNavTerminal;
-    private final TextView mNavChroot;
-    private final TextView mNavStore;
-    private final TextView mNavTheme;
+    private final View mNavTerminal;
+    private final View mNavChroot;
+    private final View mNavStore;
+    private final View mNavTheme;
+    private final TextView mNavTerminalLabel;
+    private final TextView mNavChrootLabel;
+    private final TextView mNavStoreLabel;
+    private final TextView mNavThemeLabel;
+    private final TextView mDrawerTitle;
+    private final TextView mDrawerSubtitle;
+    private final TextView mSessionsLabel;
+    private final ImageView mSidebarButton;
+    private final DrawerLayout mDrawerLayout;
+    private int mSelectedNav = 0;
 
     private TextView mStoreStatus;
     private ProgressBar mStoreProgress;
@@ -83,23 +98,64 @@ public class MikasaUi {
         mNavChroot = activity.findViewById(R.id.nav_chroot);
         mNavStore = activity.findViewById(R.id.nav_store);
         mNavTheme = activity.findViewById(R.id.nav_theme);
+        mNavTerminalLabel = activity.findViewById(R.id.nav_terminal_label);
+        mNavChrootLabel = activity.findViewById(R.id.nav_chroot_label);
+        mNavStoreLabel = activity.findViewById(R.id.nav_store_label);
+        mNavThemeLabel = activity.findViewById(R.id.nav_theme_label);
+        mDrawerTitle = activity.findViewById(R.id.mikasa_drawer_title);
+        mDrawerSubtitle = activity.findViewById(R.id.mikasa_drawer_subtitle);
+        mSessionsLabel = activity.findViewById(R.id.mikasa_sessions_label);
+        mSidebarButton = activity.findViewById(R.id.mikasa_sidebar_button);
+        mDrawerLayout = activity.findViewById(R.id.drawer_layout);
 
         mNavTerminal.setOnClickListener(v -> {
             spring(v);
             showTerminal();
+            closeDrawer();
         });
         mNavChroot.setOnClickListener(v -> {
             spring(v);
             showChroot();
+            closeDrawer();
         });
         mNavStore.setOnClickListener(v -> {
             spring(v);
             showStore();
+            closeDrawer();
         });
         mNavTheme.setOnClickListener(v -> {
             spring(v);
             showTheme();
+            closeDrawer();
         });
+
+        if (mSidebarButton != null) {
+            mSidebarButton.setOnClickListener(v -> {
+                spring(v);
+                if (mDrawerLayout != null) mDrawerLayout.openDrawer(Gravity.START);
+            });
+        }
+        if (mDrawerLayout != null && mSidebarButton != null) {
+            mDrawerLayout.addDrawerListener(new DrawerLayout.DrawerListener() {
+                @Override
+                public void onDrawerSlide(View drawerView, float slideOffset) {
+                }
+
+                @Override
+                public void onDrawerOpened(View drawerView) {
+                    mSidebarButton.setVisibility(View.INVISIBLE);
+                }
+
+                @Override
+                public void onDrawerClosed(View drawerView) {
+                    mSidebarButton.setVisibility(View.VISIBLE);
+                }
+
+                @Override
+                public void onDrawerStateChanged(int newState) {
+                }
+            });
+        }
 
         applyAccent(mPrefs.getInt("accent", ACCENTS[0]));
         loadWallpaper();
@@ -239,14 +295,42 @@ public class MikasaUi {
         return text(s, 13, 0xFFAEAEB2);
     }
 
-    private void selectNav(TextView selected) {
-        TextView[] all = {mNavTerminal, mNavChroot, mNavStore, mNavTheme};
-        for (TextView t : all) {
-            if (t == null) continue;
-            boolean isSel = t == selected;
-            t.setBackground(isSel ? mActivity.getDrawable(R.drawable.mikasa_pill_selected) : null);
-            t.setTextColor(isSel ? accent() : Color.WHITE);
+    private void selectNav(int index) {
+        mSelectedNav = index;
+        refreshNavColors();
+    }
+
+    private boolean isDarkTheme() {
+        try {
+            return ThemeUtils.shouldEnableDarkTheme(mActivity, NightMode.getAppNightMode().getName());
+        } catch (Exception e) {
+            return (mActivity.getResources().getConfiguration().uiMode
+                & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
         }
+    }
+
+    private void refreshNavColors() {
+        View[] rows = {mNavTerminal, mNavChroot, mNavStore, mNavTheme};
+        TextView[] labels = {mNavTerminalLabel, mNavChrootLabel, mNavStoreLabel, mNavThemeLabel};
+        boolean dark = isDarkTheme();
+        int normal = dark ? Color.WHITE : 0xFF1C1C1E;
+        int sub = dark ? 0xFFAEAEB2 : 0xFF6E6E73;
+        for (int i = 0; i < rows.length; i++) {
+            if (rows[i] != null) {
+                rows[i].setBackground(i == mSelectedNav
+                    ? rounded((accent() & 0x00FFFFFF) | 0x4D000000, 14) : null);
+            }
+            if (labels[i] != null) {
+                labels[i].setTextColor(i == mSelectedNav ? accent() : normal);
+            }
+        }
+        if (mDrawerTitle != null) mDrawerTitle.setTextColor(normal);
+        if (mDrawerSubtitle != null) mDrawerSubtitle.setTextColor(sub);
+        if (mSessionsLabel != null) mSessionsLabel.setTextColor(sub);
+    }
+
+    private void closeDrawer() {
+        if (mDrawerLayout != null) mDrawerLayout.closeDrawers();
     }
 
     private void setPanel(View panel) {
@@ -263,12 +347,12 @@ public class MikasaUi {
     // ---- navigation ----------------------------------------------------------
 
     public void showTerminal() {
-        selectNav(mNavTerminal);
+        selectNav(0);
         setPanel(null);
     }
 
     public void showChroot() {
-        selectNav(mNavChroot);
+        selectNav(1);
         LinearLayout root = panelRoot();
         root.addView(title("Chroot Manager"));
         root.addView(subtitle(ChrootManager.containersRoot(mActivity).getAbsolutePath()));
@@ -376,7 +460,7 @@ public class MikasaUi {
     // ---- store ---------------------------------------------------------------
 
     public void showStore() {
-        selectNav(mNavStore);
+        selectNav(2);
         LinearLayout root = panelRoot();
         root.addView(title("Distro Store"));
         root.addView(subtitle("github.com/nopvi/rootfs releases"));
@@ -515,7 +599,7 @@ public class MikasaUi {
     // ---- theme / appearance ----------------------------------------------------
 
     public void showTheme() {
-        selectNav(mNavTheme);
+        selectNav(3);
         LinearLayout root = panelRoot();
         root.addView(title("Appearance"));
         root.addView(subtitle("Wallpaper, blur, accent and night mode."));
@@ -625,10 +709,7 @@ public class MikasaUi {
 
     public void applyAccent(int color) {
         mPrefs.edit().putInt("accent", color).apply();
-        TextView[] tabs = {mNavTerminal, mNavChroot, mNavStore, mNavTheme};
-        for (TextView t : tabs) {
-            if (t != null && t.getBackground() != null) t.setTextColor(color);
-        }
+        refreshNavColors();
     }
 
     // ---- wallpaper -------------------------------------------------------------
