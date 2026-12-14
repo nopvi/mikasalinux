@@ -1,0 +1,63 @@
+# From https://gist.github.com/iainconnor/8605514
+# with the addition of the /captures below.
+/captures
+
+# Built application files
+build/
+release/
+*.apk
+*.so
+.externalNativeBuild
+.cxx
+*.zip
+
+# Local configuration file (sdk path, etc)
+local.properties
+
+# Gradle generated files
+.gradle/
+
+# Signing files
+.signing/
+
+# Intellij
+.idea/
+*.iml
+
+# Vim
+*.swo
+*.swp
+
+# OS-specific files
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+.swp
+ehthumbs.db
+Thumbs.db
+
+# AI agent config (never commit)
+/AGENTS.md
+/agent.md
+/CLAUDE.md
+/opencode.json
+/icon_source.jpg
+
+# Local cloud-shell home files in this working copy (not part of the repo)
+/.bash_history
+/.bash_logout
+/.bashrc
+/.profile
+/.gitconfig
+/.sudo_as_admin_successful
+/README-cloudshell.txt
+/.cache/
+/.config/
+/.docker/
+/.gemini/
+/.local/
+/.npm/
+/.opencode/
+/.rustup/
