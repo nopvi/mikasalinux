@@ -142,6 +142,12 @@ public class MikasaUi {
             mDrawerLayout.addDrawerListener(new DrawerLayout.DrawerListener() {
                 @Override
                 public void onDrawerSlide(View drawerView, float slideOffset) {
+                    // Raise the drawer above the panel as soon as it starts sliding in,
+                    // otherwise the panel card (higher elevation) covers the sidebar.
+                    if (slideOffset > 0 && mDrawerLayout.getElevation() == 0) {
+                        mDrawerLayout.setElevation(dp(12));
+                        mDrawerLayout.bringToFront();
+                    }
                 }
 
                 @Override
@@ -151,7 +157,12 @@ public class MikasaUi {
 
                 @Override
                 public void onDrawerClosed(View drawerView) {
+                    mDrawerLayout.setElevation(0);
                     mSidebarButton.setVisibility(View.VISIBLE);
+                    if (mContainer != null && mContainer.getVisibility() == View.VISIBLE) {
+                        mContainer.bringToFront();
+                    }
+                    mSidebarButton.bringToFront();
                 }
 
                 @Override
@@ -297,7 +308,8 @@ public class MikasaUi {
     private LinearLayout panelRoot() {
         LinearLayout l = new LinearLayout(mActivity);
         l.setOrientation(LinearLayout.VERTICAL);
-        l.setPadding(dp(18), dp(18), dp(18), dp(18));
+        // Extra top padding so titles clear the floating sidebar button.
+        l.setPadding(dp(18), dp(56), dp(18), dp(18));
         return l;
     }
 
@@ -349,13 +361,25 @@ public class MikasaUi {
         if (mDrawerLayout != null) mDrawerLayout.closeDrawers();
     }
 
+    /** Back from a Chroot/Store/Theme panel returns to the Terminal tab. */
+    public boolean handleBackPressed() {
+        if (mContainer != null && mContainer.getVisibility() == View.VISIBLE) {
+            showTerminal();
+            return true;
+        }
+        return false;
+    }
+
     private void setPanel(View panel) {
         mContainer.removeAllViews();
         if (panel == null) {
             mContainer.setVisibility(View.GONE);
+            if (mSidebarButton != null) mSidebarButton.bringToFront();
             return;
         }
         mContainer.setVisibility(View.VISIBLE);
+        mContainer.bringToFront();
+        if (mSidebarButton != null) mSidebarButton.bringToFront();
         mContainer.addView(panel);
         springIn(mContainer);
     }

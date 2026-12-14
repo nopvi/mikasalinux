@@ -755,8 +755,13 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
     public void onBackPressed() {
         if (getDrawer().isDrawerOpen(Gravity.LEFT)) {
             getDrawer().closeDrawers();
+        } else if (mMikasaUi != null && mMikasaUi.handleBackPressed()) {
+            // Back from a Chroot/Store/Theme panel returns to the Terminal tab
+            // instead of closing the app.
         } else {
-            finishActivityIfNotFinishing();
+            // At the terminal root, send the app to the background (sessions keep
+            // running in the service) instead of finishing the activity outright.
+            moveTaskToBack(true);
         }
     }
 
