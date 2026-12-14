@@ -26,6 +26,7 @@ import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatDelegate;
 import androidx.dynamicanimation.animation.SpringAnimation;
+import androidx.dynamicanimation.animation.SpringForce;
 
 import com.anothernop.linux.R;
 import com.anothernop.linux.chroot.ChrootManager;
@@ -125,11 +126,11 @@ public class MikasaUi {
         v.setScaleY(0.92f);
         SpringAnimation sx = new SpringAnimation(v, SpringAnimation.SCALE_X, 1f);
         sx.getSpring().setDampingRatio(0.82f);
-        sx.getSpring().setStiffness(SpringAnimation.STIFFNESS_MEDIUM_LOW);
+        sx.getSpring().setStiffness(SpringForce.STIFFNESS_LOW);
         sx.start();
         SpringAnimation sy = new SpringAnimation(v, SpringAnimation.SCALE_Y, 1f);
         sy.getSpring().setDampingRatio(0.82f);
-        sy.getSpring().setStiffness(SpringAnimation.STIFFNESS_MEDIUM_LOW);
+        sy.getSpring().setStiffness(SpringForce.STIFFNESS_LOW);
         sy.start();
     }
 
@@ -139,7 +140,7 @@ public class MikasaUi {
             v.setAlpha(0f);
             SpringAnimation ty = new SpringAnimation(v, SpringAnimation.TRANSLATION_Y, 0f);
             ty.getSpring().setDampingRatio(0.82f);
-            ty.getSpring().setStiffness(SpringAnimation.STIFFNESS_MEDIUM_LOW);
+            ty.getSpring().setStiffness(SpringForce.STIFFNESS_LOW);
             ty.start();
             v.animate().alpha(1f).setDuration(180).start();
         });
@@ -675,7 +676,7 @@ public class MikasaUi {
         if (mWallpaper != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             // Android 12+ RenderEffect blur; older versions simply skip the effect.
             mWallpaper.setRenderEffect(blur > 0
-                ? RenderEffect.createBlurEffect(blur, Shader.TileMode.CLAMP) : null);
+                ? RenderEffect.createBlurEffect((float) blur, (float) blur, Shader.TileMode.CLAMP) : null);
         }
         if (mDim != null) mDim.setAlpha(dim / 100f);
         if (mTerminalView != null) mTerminalView.setAlpha(Math.max(45, opacity) / 100f);
