@@ -27,7 +27,11 @@ public class TermuxBootstrap {
     public static void setTermuxPackageManagerAndVariant(@Nullable String packageVariantName) {
         TERMUX_APP_PACKAGE_VARIANT = PackageVariant.variantOf(packageVariantName);
         if (TERMUX_APP_PACKAGE_VARIANT == null) {
-            throw new RuntimeException("Unsupported TERMUX_APP_PACKAGE_VARIANT \"" + packageVariantName + "\"");
+            // mikasalinux bundles no bootstrap, so an unknown/"none" variant must
+            // not crash the app at startup; leave variant/manager unset instead.
+            Logger.logError(LOG_TAG, "Unsupported TERMUX_APP_PACKAGE_VARIANT \"" + packageVariantName + "\", continuing without a bootstrap variant");
+            TERMUX_APP_PACKAGE_MANAGER = null;
+            return;
         }
 
         Logger.logVerbose(LOG_TAG, "Set TERMUX_APP_PACKAGE_VARIANT to \"" + TERMUX_APP_PACKAGE_VARIANT + "\"");
@@ -37,7 +41,8 @@ public class TermuxBootstrap {
         String packageManagerName = (index == -1) ? null : packageVariantName.substring(0, index);
         TERMUX_APP_PACKAGE_MANAGER = PackageManager.managerOf(packageManagerName);
         if (TERMUX_APP_PACKAGE_MANAGER == null) {
-            throw new RuntimeException("Unsupported TERMUX_APP_PACKAGE_MANAGER \"" + packageManagerName + "\" with variant \"" + packageVariantName + "\"");
+            Logger.logError(LOG_TAG, "Unsupported TERMUX_APP_PACKAGE_MANAGER \"" + packageManagerName + "\" with variant \"" + packageVariantName + "\", continuing without a package manager");
+            return;
         }
 
         Logger.logVerbose(LOG_TAG, "Set TERMUX_APP_PACKAGE_MANAGER to \"" + TERMUX_APP_PACKAGE_MANAGER + "\"");

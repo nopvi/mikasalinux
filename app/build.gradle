@@ -37,13 +37,13 @@ android {
         applicationId "com.anothernop.linux"
         minSdkVersion project.properties.minSdkVersion.toInteger()
         targetSdkVersion project.properties.targetSdkVersion.toInteger()
-        versionCode 118
+        versionCode 119
         versionName "1.0.0"
 
         if (appVersionName) versionName = appVersionName
         validateVersionName(versionName)
 
-        buildConfigField "String", "TERMUX_PACKAGE_VARIANT", "\"none\"" // No bootstrap in mikasalinux
+        buildConfigField "String", "TERMUX_PACKAGE_VARIANT", "\"apt-android-7\"" // Internal enum only; no bootstrap is bundled in mikasalinux
 
         manifestPlaceholders.TERMUX_PACKAGE_NAME = "com.anothernop.linux"
         manifestPlaceholders.TERMUX_APP_NAME = "mikasalinux"
