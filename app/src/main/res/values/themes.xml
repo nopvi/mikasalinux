@@ -41,9 +41,9 @@
 
         <!-- Extra keys colors. -->
         <item name="extraKeysButtonTextColor">@color/white</item>
-        <item name="extraKeysButtonActiveTextColor">@color/red_400</item>
-        <item name="extraKeysButtonBackgroundColor">@color/black</item>
-        <item name="extraKeysButtonActiveBackgroundColor">@color/grey_500</item>
+        <item name="extraKeysButtonActiveTextColor">#FFFFFF</item>
+        <item name="extraKeysButtonBackgroundColor">#2C2C2E</item>
+        <item name="extraKeysButtonActiveBackgroundColor">#0A84FF</item>
     </style>
 
 </resources>

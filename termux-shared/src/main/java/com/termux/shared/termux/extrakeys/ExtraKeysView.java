@@ -2,6 +2,8 @@ package com.termux.shared.termux.extrakeys;
 
 import android.annotation.SuppressLint;
 import android.content.Context;
+import android.graphics.Color;
+import android.graphics.drawable.GradientDrawable;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
@@ -30,6 +32,8 @@ import android.widget.PopupWindow;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.core.graphics.ColorUtils;
+import androidx.dynamicanimation.animation.SpringAnimation;
 
 import com.google.android.material.button.MaterialButton;
 import com.termux.shared.R;
@@ -204,6 +208,8 @@ public final class ExtraKeysView extends GridLayout {
     protected PopupWindow mPopupWindow;
 
     protected ScheduledExecutorService mScheduledExecutor;
+    protected final Map<View, SpringAnimation> mKeySpringX = new HashMap<>();
+    protected final Map<View, SpringAnimation> mKeySpringY = new HashMap<>();
     protected Handler mHandler;
     protected SpecialButtonsLongHoldRunnable mSpecialButtonsLongHoldRunnable;
     protected int mLongPressCount;
@@ -283,6 +289,46 @@ public final class ExtraKeysView extends GridLayout {
         mButtonActiveBackgroundColor = buttonActiveBackgroundColor;
     }
 
+
+    private int dp(float value) {
+        return Math.round(value * getResources().getDisplayMetrics().density);
+    }
+
+    /** Rounded iOS-style keycap background for the given color. */
+    GradientDrawable keyBackground(int color) {
+        GradientDrawable drawable = new GradientDrawable();
+        drawable.setShape(GradientDrawable.RECTANGLE);
+        drawable.setCornerRadius(dp(10));
+        drawable.setColor(color);
+        drawable.setStroke(dp(1), ColorUtils.calculateLuminance(color) < 0.5 ? 0x33FFFFFF : 0x1F000000);
+        return drawable;
+    }
+
+    /** Apply the rounded keycap background matching the active state. */
+    void applyKeyBackground(MaterialButton button, boolean active) {
+        button.setBackground(keyBackground(active ? mButtonActiveBackgroundColor : mButtonBackgroundColor));
+    }
+
+    /** Spring-animate a key scale (iOS-like press effect). */
+    void springKey(View view, float targetScale) {
+        SpringAnimation animX = mKeySpringX.get(view);
+        if (animX == null) {
+            animX = new SpringAnimation(view, SpringAnimation.SCALE_X, view.getScaleX());
+            animX.getSpring().setDampingRatio(0.82f);
+            animX.getSpring().setStiffness(600f);
+            mKeySpringX.put(view, animX);
+        }
+        animX.animateToFinalPosition(targetScale);
+
+        SpringAnimation animY = mKeySpringY.get(view);
+        if (animY == null) {
+            animY = new SpringAnimation(view, SpringAnimation.SCALE_Y, view.getScaleY());
+            animY.getSpring().setDampingRatio(0.82f);
+            animY.getSpring().setStiffness(600f);
+            mKeySpringY.put(view, animY);
+        }
+        animY.animateToFinalPosition(targetScale);
+    }
 
     /** Get {@link #mButtonTextColor}. */
     public int getButtonTextColor() {
@@ -391,6 +437,8 @@ public final class ExtraKeysView extends GridLayout {
             state.buttons = new ArrayList<>();
 
         removeAllViews();
+        mKeySpringX.clear();
+        mKeySpringY.clear();
 
         ExtraKeyButton[][] buttons = extraKeysInfo.getMatrix();
 
@@ -413,6 +461,12 @@ public final class ExtraKeysView extends GridLayout {
                 button.setTextColor(mButtonTextColor);
                 button.setAllCaps(mButtonTextAllCaps);
                 button.setPadding(0, 0, 0, 0);
+                boolean specialActive = false;
+                if (isSpecialButton(buttonInfo)) {
+                    SpecialButtonState state = mSpecialButtons.get(SpecialButton.valueOf(buttonInfo.getKey()));
+                    specialActive = state != null && state.isActive;
+                }
+                applyKeyBackground(button, specialActive);
 
                 button.setOnClickListener(view -> {
                     performExtraKeyButtonHapticFeedback(view, buttonInfo, button);
@@ -422,7 +476,8 @@ public final class ExtraKeysView extends GridLayout {
                 button.setOnTouchListener((view, event) -> {
                     switch (event.getAction()) {
                         case MotionEvent.ACTION_DOWN:
-                            view.setBackgroundColor(mButtonActiveBackgroundColor);
+                            applyKeyBackground(button, true);
+                            springKey(view, 0.9f);
                             // Start long press scheduled executors which will be stopped in next MotionEvent
                             startScheduledExecutors(view, buttonInfo, button);
                             return true;
@@ -432,23 +487,25 @@ public final class ExtraKeysView extends GridLayout {
                                 // Show popup on swipe up
                                 if (mPopupWindow == null && event.getY() < 0) {
                                     stopScheduledExecutors();
-                                    view.setBackgroundColor(mButtonBackgroundColor);
+                                    applyKeyBackground(button, false);
                                     showPopup(view, buttonInfo.getPopup());
                                 }
                                 if (mPopupWindow != null && event.getY() > 0) {
-                                    view.setBackgroundColor(mButtonActiveBackgroundColor);
+                                    applyKeyBackground(button, true);
                                     dismissPopup();
                                 }
                             }
                             return true;
 
                         case MotionEvent.ACTION_CANCEL:
-                            view.setBackgroundColor(mButtonBackgroundColor);
+                            applyKeyBackground(button, false);
+                            springKey(view, 1f);
                             stopScheduledExecutors();
                             return true;
 
                         case MotionEvent.ACTION_UP:
-                            view.setBackgroundColor(mButtonBackgroundColor);
+                            applyKeyBackground(button, false);
+                            springKey(view, 1f);
                             stopScheduledExecutors();
                             // If ACTION_UP up was not from a repetitive key or was with a key with a popup button
                             if (mLongPressCount == 0 || mPopupWindow != null) {
@@ -476,7 +533,7 @@ public final class ExtraKeysView extends GridLayout {
                 } else {
                     param.height = 0;
                 }
-                param.setMargins(0, 0, 0, 0);
+                param.setMargins(dp(2), dp(2), dp(2), dp(2));
                 param.columnSpec = GridLayout.spec(col, GridLayout.FILL, 1.f);
                 param.rowSpec = GridLayout.spec(row, GridLayout.FILL, 1.f);
                 button.setLayoutParams(param);
@@ -606,7 +663,9 @@ public final class ExtraKeysView extends GridLayout {
         button.setMinimumHeight(0);
         button.setWidth(width);
         button.setHeight(height);
-        button.setBackgroundColor(mButtonActiveBackgroundColor);
+        applyKeyBackground(button, true);
+        button.setScaleX(0.85f);
+        button.setScaleY(0.85f);
         mPopupWindow = new PopupWindow(this);
         mPopupWindow.setWidth(LayoutParams.WRAP_CONTENT);
         mPopupWindow.setHeight(LayoutParams.WRAP_CONTENT);
@@ -614,6 +673,7 @@ public final class ExtraKeysView extends GridLayout {
         mPopupWindow.setOutsideTouchable(true);
         mPopupWindow.setFocusable(false);
         mPopupWindow.showAsDropDown(view, 0, -2 * height);
+        springKey(button, 1f);
     }
 
     public void dismissPopup() {
@@ -660,6 +720,7 @@ public final class ExtraKeysView extends GridLayout {
         state.setIsCreated(true);
         MaterialButton button = new MaterialButton(getContext(), null, android.R.attr.buttonBarButtonStyle);
         button.setTextColor(state.isActive ? mButtonActiveTextColor : mButtonTextColor);
+        applyKeyBackground(button, state.isActive);
         if (needUpdate) {
             state.buttons.add(button);
         }
