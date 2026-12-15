@@ -7,12 +7,14 @@ import android.content.res.Configuration;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Color;
+import android.graphics.Outline;
 import android.graphics.RenderEffect;
 import android.graphics.Shader;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Build;
 import android.view.Gravity;
+import android.view.ViewOutlineProvider;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
@@ -109,6 +111,7 @@ public class MikasaUi {
         mDrawerSubtitle = activity.findViewById(R.id.mikasa_drawer_subtitle);
         mSessionsLabel = activity.findViewById(R.id.mikasa_sessions_label);
         mSidebarButton = activity.findViewById(R.id.mikasa_sidebar_button);
+        applyKittyWindowClip();
         mDrawerLayout = activity.findViewById(R.id.drawer_layout);
 
         mNavTerminal.setOnClickListener(v -> {
@@ -177,6 +180,29 @@ public class MikasaUi {
     }
 
     // ---- helpers -----------------------------------------------------------
+
+    /** Clip the terminal and its Hyprland-style window card to rounded corners (kitty-like). */
+    private void applyKittyWindowClip() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return;
+        try {
+            ViewOutlineProvider rounded = new ViewOutlineProvider() {
+                @Override
+                public void getOutline(View view, Outline outline) {
+                    outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(), dp(14));
+                }
+            };
+            if (mTerminalView != null) {
+                mTerminalView.setOutlineProvider(rounded);
+                mTerminalView.setClipToOutline(true);
+            }
+            View window = mActivity.findViewById(R.id.mikasa_terminal_window);
+            if (window != null) {
+                window.setOutlineProvider(rounded);
+                window.setClipToOutline(true);
+            }
+        } catch (Exception ignored) {
+        }
+    }
 
     private int dp(float v) {
         return Math.round(v * mActivity.getResources().getDisplayMetrics().density);
@@ -674,7 +700,7 @@ public class MikasaUi {
                 applyWallpaperSettings();
             }));
         root.addView(sliderBlock("Terminal Opacity",
-            mPrefs.getInt("opacity", 100), 100, value -> {
+            mPrefs.getInt("opacity", 88), 100, value -> {
                 int v = Math.max(45, value);
                 mPrefs.edit().putInt("opacity", v).apply();
                 applyWallpaperSettings();
@@ -802,7 +828,7 @@ public class MikasaUi {
     public void applyWallpaperSettings() {
         int blur = mPrefs.getInt("blur", 8);
         int dim = mPrefs.getInt("dim", 35);
-        int opacity = mPrefs.getInt("opacity", 100);
+        int opacity = mPrefs.getInt("opacity", 88);
         if (mWallpaper != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             // Android 12+ RenderEffect blur; older versions simply skip the effect.
             mWallpaper.setRenderEffect(blur > 0

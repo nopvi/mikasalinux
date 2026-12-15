@@ -38,7 +38,7 @@ final class TermuxInstaller {
             new File(files, "usr/etc").mkdirs();
             new File(files, "usr/var").mkdirs();
             new File(TermuxConstants.TERMUX_HOME_DIR_PATH).mkdirs();
-            writeDefaultIosTerminalStyle(context);
+            writeDefaultKittyTerminalStyle(context);
             Logger.logInfo(LOG_TAG, "mikasalinux dirs ready: " + files.getAbsolutePath());
         } catch (Exception e) {
             Logger.logStackTraceWithMessage(LOG_TAG, "ensureBaseDirs failed", e);
@@ -46,37 +46,55 @@ final class TermuxInstaller {
     }
 
 
-    /** Write the default iOS-style terminal colors and bundled font on first run only,
-     * so user customizations in ~/.termux are preserved. */
-    private static void writeDefaultIosTerminalStyle(Context context) {
+    /** Write the default kitty-style (Catppuccin Mocha) terminal colors on first
+     * run, upgrading the previous iOS preset written by older builds. User
+     * customizations in ~/.termux/colors.properties are preserved. */
+    private static void writeDefaultKittyTerminalStyle(Context context) {
         try {
             File termuxDir = new File(TermuxConstants.TERMUX_HOME_DIR_PATH, ".termux");
             termuxDir.mkdirs();
 
+            File marker = new File(termuxDir, ".mikasa-kitty-style-v1");
             File colorsFile = new File(termuxDir, "colors.properties");
-            if (!colorsFile.exists()) {
-                String preset =
-                    "background: #000000\n" +
-                    "foreground: #F5F5F7\n" +
-                    "cursor: #0A84FF\n" +
-                    "color0: #1C1C1E\n" +
-                    "color1: #FF453A\n" +
-                    "color2: #32D74B\n" +
-                    "color3: #FFD60A\n" +
-                    "color4: #0A84FF\n" +
-                    "color5: #BF5AF2\n" +
-                    "color6: #64D2FF\n" +
-                    "color7: #E5E5EA\n" +
-                    "color8: #98989F\n" +
-                    "color9: #FF6961\n" +
-                    "color10: #30D158\n" +
-                    "color11: #FFE14D\n" +
-                    "color12: #409CFF\n" +
-                    "color13: #DA8FFF\n" +
-                    "color14: #70D7FF\n" +
-                    "color15: #FFFFFF\n";
-                try (FileWriter writer = new FileWriter(colorsFile)) {
-                    writer.write(preset);
+            if (!marker.exists()) {
+                boolean writePreset = !colorsFile.exists();
+                if (!writePreset) {
+                    // Upgrade only our own previous iOS preset, leave user edits alone.
+                    try (java.io.FileInputStream in = new java.io.FileInputStream(colorsFile)) {
+                        byte[] buffer = new byte[65536];
+                        int read = in.read(buffer);
+                        String existing = read > 0 ? new String(buffer, 0, read, "UTF-8") : "";
+                        writePreset = existing.contains("color5: #BF5AF2");
+                    } catch (Exception ignored) {
+                    }
+                }
+                if (writePreset) {
+                    String preset =
+                        "background: #1E1E2E\n" +
+                        "foreground: #CDD6F4\n" +
+                        "cursor: #F5E0DC\n" +
+                        "color0: #45475A\n" +
+                        "color1: #F38BA8\n" +
+                        "color2: #A6E3A1\n" +
+                        "color3: #F9E2AF\n" +
+                        "color4: #89B4FA\n" +
+                        "color5: #CBA6F7\n" +
+                        "color6: #94E2D5\n" +
+                        "color7: #BAC2DE\n" +
+                        "color8: #585B70\n" +
+                        "color9: #F38BA8\n" +
+                        "color10: #A6E3A1\n" +
+                        "color11: #F9E2AF\n" +
+                        "color12: #89B4FA\n" +
+                        "color13: #CBA6F7\n" +
+                        "color14: #94E2D5\n" +
+                        "color15: #A6ADC8\n";
+                    try (FileWriter writer = new FileWriter(colorsFile)) {
+                        writer.write(preset);
+                    }
+                }
+                try (FileWriter markerWriter = new FileWriter(marker)) {
+                    markerWriter.write("kitty-catppuccin-mocha-v1\n");
                 }
             }
 
@@ -92,7 +110,7 @@ final class TermuxInstaller {
                 }
             }
         } catch (Exception e) {
-            Logger.logStackTraceWithMessage(LOG_TAG, "writeDefaultIosTerminalStyle failed", e);
+            Logger.logStackTraceWithMessage(LOG_TAG, "writeDefaultKittyTerminalStyle failed", e);
         }
     }
 
